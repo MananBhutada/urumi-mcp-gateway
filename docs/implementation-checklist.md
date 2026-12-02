@@ -1,4 +1,4 @@
-# Implementation checklist â€” Urumi MCP Gateway
+# Implementation checklist â€” MCP Gateway
 
 Use this as the single working acceptance checklist. Mark an item complete only after the stated proof exists; code presence alone is not evidence. Keep this file current as the implementation and demo evolve.
 
