@@ -1,4 +1,4 @@
-# Urumi Gateway — current state and handoff
+# Gateway — current state and handoff
 
 Updated: 2026-10-19. This section is the current record; dated entries below it
 are historical and may describe an earlier state. A passing local build or
@@ -9,8 +9,8 @@ render is not evidence of live-store acceptance.
 | Area | State | Evidence / boundary |
 |---|---|---|
 | Source worktree | Local changes only; not committed or pushed | `main` remains at `bb514d2` and matches the local `origin/main` tracking ref. This task adds WooCommerce tools, test-order response verification, discovered-tool enforcement, safe errors, an existing-release deployment confirmation gate, tests, and acceptance docs. Pre-existing modified paths and untracked artifacts were preserved; nothing was staged or discarded. |
-| Live local cluster | Not checked in this task | Last recorded read-only observation (2026-10-16): context `k3d-urumi`, namespace `default`; Helm release `urumi` revision 7, `deployed`; gateway and dashboard each showed 1/1 Ready. No cluster resources were changed here. |
-| Dashboard “Invalid key” | Source fix exists; NOT deployed | The browser's sign-in field contained a value that was not a `urumi_live_` Gateway key. The dashboard sent it to `/api/me`; the provider credential is not a Gateway login key. The shared browser's saved `urumi_key` was cleared. The cluster still serves the old dashboard image/UI. |
+| Live local cluster | Not checked in this task | Last recorded read-only observation (2026-10-16): context `k3d-MCP Gateway`, namespace `default`; Helm release `MCP Gateway` revision 7, `deployed`; gateway and dashboard each showed 1/1 Ready. No cluster resources were changed here. |
+| Dashboard “Invalid key” | Source fix exists; NOT deployed | The browser's sign-in field contained a value that was not a `gateway_live_` Gateway key. The dashboard sent it to `/api/me`; the provider credential is not a Gateway login key. The shared browser's saved `gateway_key` was cleared. The cluster still serves the old dashboard image/UI. |
 | Gateway authentication | Live admin auth verified | Gateway container code is under `/srv/app` (image entrypoint `app.main:app`). Without displaying either credential or stored hashes, the configured bootstrap key was compared to the admin's active hashed key; it matched. Authenticated `/api/me` returned HTTP 200 and role `ADMIN`. |
 | Bootstrap-key recovery | Explicit opt-in; not deployed | API-key records do not identify the bootstrap-issued key, so automatic replacement/revocation would be unsafe. `bootstrapAdminKeyRecovery: true` adds the configured key only to an existing ADMIN when its hash is not already assigned; all existing keys/data are preserved. PostgreSQL transaction advisory locking serializes replicas. Disable the flag after verifying sign-in. |
 | Python tests | PASS locally | Gateway and Helm: 57 passed. WooCommerce MCP: 42 passed when run from `services\woo-mcp`, including required tool schemas, mocked reads, test-order response validation, and OAuth smoke signing. |
@@ -18,22 +18,22 @@ render is not evidence of live-store acceptance.
 | Container builds | PASS locally | Gateway and WooCommerce MCP Docker images built with local-validation tags; nothing was pushed or deployed. |
 | Helm | PASS locally | Local and production lint/render passed with the exact commands below. Both rendered outputs parsed as YAML and contained 18 NetworkPolicies. |
 | Current live acceptance | NOT RUN | No live provider request, product/customer/order operation, dashboard sign-in, cluster network probe, or persistence restart was performed in this task. |
-| Local deployment guard | PASS by source review and shell syntax | `scripts/dev.sh` targets `k3d-urumi`, checks the existing cluster/release, warns about resource changes, and requires an interactive exact confirmation before an existing-release upgrade. Script was syntax-checked, not executed. |
+| Local deployment guard | PASS by source review and shell syntax | `scripts/dev.sh` targets `k3d-MCP Gateway`, checks the existing cluster/release, warns about resource changes, and requires an interactive exact confirmation before an existing-release upgrade. Script was syntax-checked, not executed. |
 | Kubernetes manifest validation | PASS client-side | `kubectl apply --dry-run=client --validate=true` accepted both rendered profiles. This did not apply resources. |
-| Live Helm plan | BLOCKED; no upgrade | A redacted server dry-run against revision 7 proposed changes to 23 resources, including `urumi-secrets`, Gateway Deployment, and NetworkPolicies. The plan was rejected; no upgrade ran. |
+| Live Helm plan | BLOCKED; no upgrade | A redacted server dry-run against revision 7 proposed changes to 23 resources, including `gateway-secrets`, Gateway Deployment, and NetworkPolicies. The plan was rejected; no upgrade ran. |
 | Store / WooCommerce acceptance | PARTIALLY verified | A prior read-only live check listed a WooCommerce product and routed Weather/Currency calls. Fresh checkout, order mutation, and persistence across pod restart remain unverified. |
-| LLM provider | Configured in source values; live chat unverified | Local/prod values specify the OpenRouter base URL and model; `llm-api-key` is referenced through `urumi-secrets`. No live chat/model call was made in this investigation. |
+| LLM provider | Configured in source values; live chat unverified | Local/prod values specify the OpenRouter base URL and model; `llm-api-key` is referenced through `gateway-secrets`. No live chat/model call was made in this investigation. |
 
 ### Dashboard authentication finding and safe recovery
 
-`dashboard/src/App.tsx` accepts a **Urumi Gateway API key**, not `LLM_API_KEY`.
+`dashboard/src/App.tsx` accepts a **Gateway API key**, not `LLM_API_KEY`.
 `dashboard/src/api.ts` sends the candidate as `Authorization: Bearer ...` to
 `GET /api/me`. The gateway hashes that token with HMAC-SHA256 using
 `SECRET_KEY`, looks for the hash in `api_keys`, and rejects missing, unknown,
 or revoked keys with HTTP 401 (`services/gateway/app/auth/rbac.py`). An
 unauthenticated or invalid-key 401 says nothing about OpenRouter authentication.
 
-The fix in the working tree rejects values without the Gateway `urumi_live_`
+The fix in the working tree rejects values without the Gateway `gateway_live_`
 prefix before sending them, clears malformed saved browser values, persists a
 new key only after successful `/api/me`, and distinguishes HTTP 401 from
 network/server failures. Regression tests are in
@@ -51,11 +51,11 @@ separately approved change plan. No credential rotation has occurred.
 | Requirement | Implementation / evidence | Remaining acceptance |
 |---|---|---|
 | One gateway aggregates WooCommerce, Weather, Currency MCPs | `services/gateway/app/mcp`, `services/gateway/app/routing`; local tests and a prior live tool listing | Verify initialize/list/call with MCP Inspector or another external client against the deployed current image. |
-| WooCommerce MCP with product/order/customer tools | `services/woo-mcp/app/tools/products.py` and `orders.py`; required `get_products`, `get_orders`, `get_customer`, `create_order` are registered alongside the existing five tools. `create_order` requires `test_order=true`, accepts no customer details, and only reports success after WooCommerce confirms pending/unpaid state and `_urumi_test_order`. Mocked tests passed. | Run [live-acceptance-tests.md](live-acceptance-tests.md) only against a disposable store; live tools and order persistence remain unverified. |
+| WooCommerce MCP with product/order/customer tools | `services/woo-mcp/app/tools/products.py` and `orders.py`; required `get_products`, `get_orders`, `get_customer`, `create_order` are registered alongside the existing five tools. `create_order` requires `test_order=true`, accepts no customer details, and only reports success after WooCommerce confirms pending/unpaid state and `_MCP Gateway_test_order`. Mocked tests passed. | Run [live-acceptance-tests.md](live-acceptance-tests.md) only against a disposable store; live tools and order persistence remain unverified. |
 | WordPress/WooCommerce and MySQL persistence | Helm WordPress, setup Job, MySQL, and separate PVC templates | Complete checkout and prove product/order/uploads persist after pod restart; document backup/restore separately. |
 | Gateway users, keys, roles, permissions, audit | `services/gateway/app/api/admin.py`, `auth/`, `audit/`, `models/tables.py`; 57 Gateway/Helm tests and 42 WooCommerce MCP tests passed. Calls must match the discovered upstream catalog before permission checks and execution. | Run acceptance against live current images: member/admin boundaries, revoke behavior, explicit member tool permission, and attributed success/failure audit rows. |
 | OpenAI-compatible tool-calling chat | `services/gateway/app/api/chat.py`; settings `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Test a real configured tool-calling model only after deployment/provider approval; require provider support for tool calling. |
-| Kubernetes isolation and storage | `infrastructure/helm/urumi/templates/`; 18 rendered NetworkPolicies, separate MySQL/PostgreSQL/WordPress PVCs | A rendered policy is not proof of enforcement. Verify live selectors and traffic in a separately approved acceptance test. |
+| Kubernetes isolation and storage | `infrastructure/helm/MCP Gateway/templates/`; 18 rendered NetworkPolicies, separate MySQL/PostgreSQL/WordPress PVCs | A rendered policy is not proof of enforcement. Verify live selectors and traffic in a separately approved acceptance test. |
 | CI and portable setup | `.github/workflows/ci.yml`; README and runbooks | CI workflow was not run remotely in this handoff. Fresh clone setup is documented but not freshly exercised. |
 
 ## Repository map
@@ -67,7 +67,7 @@ separately approved change plan. No credential rotation has occurred.
 | Chat/provider loop | `services/gateway/app/api/chat.py`, `config.py` |
 | WooCommerce tools and REST signing | `services/woo-mcp/app/tools/`, `app/woocommerce.py`, `app/main.py` |
 | Dashboard and same-origin API client | `dashboard/src/App.tsx`, `src/api.ts`, `nginx.conf` |
-| Kubernetes chart | `infrastructure/helm/urumi/Chart.yaml`, `values.yaml`, `values-local.yaml`, `values-prod.yaml`, `templates/` |
+| Kubernetes chart | `infrastructure/helm/MCP Gateway/Chart.yaml`, `values.yaml`, `values-local.yaml`, `values-prod.yaml`, `templates/` |
 | CI and local helper scripts | `.github/workflows/ci.yml`, `scripts/dev.sh`, `scripts/test.sh`, `scripts/seed.sh` |
 | Acceptance docs | `docs/store-deployment-runbook.md`, `live-acceptance-tests.md`, `implementation-checklist.md`, `assessment-gap-matrix.md` |
 
@@ -79,14 +79,14 @@ separately approved change plan. No credential rotation has occurred.
 - The chart renders Deployments for gateway, dashboard and MCP workloads;
   MySQL and PostgreSQL have persistent data claims, and WordPress has a separate
   content claim. The database and MCP services are cluster-internal.
-- `templates/secrets.yaml` creates `urumi-secrets`. The gateway obtains
+- `templates/secrets.yaml` creates `gateway-secrets`. The gateway obtains
   `SECRET_KEY`, `BOOTSTRAP_ADMIN_KEY`, DB password, and `LLM_API_KEY` via
   `secretKeyRef`; the LLM Secret key is `llm-api-key`. Do not print Secret
   values or store real credentials in values files. Helm release data can
   retain values supplied during installation.
 - Local and production profiles currently set `llm.baseUrl` to
   `https://openrouter.ai/api/v1` and `llm.model` to `openrouter/free`. The key
-  belongs only in the `urumi-secrets` Secret. The chart currently creates that
+  belongs only in the `gateway-secrets` Secret. The chart currently creates that
   Secret from Helm values; external Secret-manager integration is not present.
 - `values-local.yaml` contains explicitly demo-only credentials and must not be
   used against a shared or production cluster. Its reviewed change for this
@@ -123,15 +123,15 @@ Push-Location .\services\woo-mcp
 py -3.12 -m pytest -q ..\..\tests\woo_mcp
 Pop-Location
 bash -n scripts/dev.sh
-docker build --tag urumi/gateway:local-validation services/gateway
-docker build --tag urumi/woo-mcp:local-validation services/woo-mcp
+docker build --tag MCP Gateway/gateway:local-validation services/gateway
+docker build --tag MCP Gateway/woo-mcp:local-validation services/woo-mcp
 Set-Location .\dashboard
 npm run build
 Set-Location ..
-helm lint infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-local.yaml
-helm lint infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-prod.yaml
-helm template urumi infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-local.yaml
-helm template urumi infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-prod.yaml
+helm lint infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-local.yaml
+helm lint infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-prod.yaml
+helm template MCP Gateway infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-local.yaml
+helm template MCP Gateway infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-prod.yaml
 py -3.12 -m compileall -q services\gateway\app services\woo-mcp\app scripts\smoke_test_woocommerce.py
 git diff --check
 ```
@@ -153,7 +153,7 @@ that the reviewed commit is present on `origin/main`. The dashboard source fix
 must remain clearly distinguished from the still-undeployed dashboard image.
 
 Do not upgrade Helm from this worktree yet. The dry-run against release revision
-7 showed 23 resource changes, including `urumi-secrets` and NetworkPolicies.
+7 showed 23 resource changes, including `gateway-secrets` and NetworkPolicies.
 First reconcile the deployed values/chart state without exposing secret values,
 then produce and review a redacted plan that changes only the intended
 dashboard resource and preserves the live Secret and all unrelated resources.
@@ -162,8 +162,8 @@ Deployment and provider-key rotation each require separate approval.
 On a second Windows computer, once an approved commit has been pushed:
 
 ```powershell
-git clone https://github.com/MananBhutada/urumi-mcp-gateway.git
-Set-Location .\urumi-mcp-gateway
+git clone https://github.com/MananBhutada/mcp-gateway-gateway.git
+Set-Location .\mcp-gateway-gateway
 git switch main
 git pull --ff-only origin main
 git status --short
@@ -223,8 +223,8 @@ Note: the uploaded zip contained **no `.git` directory**, so no commits were mad
 
 ## Live k3d recovery verification (2026-10-13)
 
-- Fixed WooCommerce REST 401 for the in-cluster HTTP path by replacing query-parameter `consumer_key`/`consumer_secret` auth with WooCommerce-compatible OAuth 1.0a signing. The request still goes to `http://wordpress`; the signature uses the canonical `store.urumi.local` host when `WOO_HOST_HEADER` is set.
-- Built and imported `urumi/woo-mcp:latest`, restarted `deployment/woo-mcp`, and verified the running container has the OAuth signer.
+- Fixed WooCommerce REST 401 for the in-cluster HTTP path by replacing query-parameter `consumer_key`/`consumer_secret` auth with WooCommerce-compatible OAuth 1.0a signing. The request still goes to `http://wordpress`; the signature uses the canonical `store.mcp.local` host when `WOO_HOST_HEADER` is set.
+- Built and imported `MCP Gateway/woo-mcp:latest`, restarted `deployment/woo-mcp`, and verified the running container has the OAuth signer.
 - Live read-only product listing from inside `woo-mcp` returned `OK list 1`.
 - Gateway MCP `tools/list` returned 9 tools including `woocommerce__list_products`; gateway-routed `woocommerce__list_products`, `weather__get_weather`, and `currency__convert_currency` all returned `isError False`.
 - Fixed currency acceptance by allowing redirects from Frankfurter's old `.app/latest` endpoint to its current `.dev/v1/latest` endpoint; built/imported/restarted `currency-mcp`.
