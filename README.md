@@ -1,8 +1,8 @@
-# MCP Gateway — Assignment Handoff
+# Urumi MCP Gateway — Assignment Handoff
 
 ## Local README version
 
-# MCP Gateway
+# Urumi MCP Gateway
 
 An original MCP gateway/control plane: one MCP endpoint federating multiple MCP servers, with per-user API keys, role and tool permissions, audit logging, failure isolation, an admin dashboard, and a tool-calling chat agent. The deployment target is one Helm chart for local k3d and production-like k3s.
 
@@ -17,7 +17,7 @@ Dashboard / Chat / Cursor / MCP Inspector ΓåÆ ONE GATEWAY URL (/mcp) ΓåÆ w
 - services/woo-mcp: WooCommerce MCP with product/order/customer tools
 - services/weather-mcp and services/currency-mcp: additional upstream MCPs
 - dashboard: React + TypeScript + Vite
-- infrastructure/helm/MCP Gateway: one chart with local and production values
+- infrastructure/helm/urumi: one chart with local and production values
 - docs: architecture, threat model, MCP flow, demo script, status and assessment gap matrix
 
 ## Windows clone and local setup
@@ -26,8 +26,8 @@ On another Windows computer, clone the repository and inspect its state before
 making changes:
 
 ```powershell
-git clone https://github.com/MananBhutada/mcp-gateway-gateway.git
-Set-Location .\mcp-gateway-gateway
+git clone https://github.com/MananBhutada/urumi-mcp-gateway.git
+Set-Location .\urumi-mcp-gateway
 git status --short
 ```
 
@@ -57,7 +57,7 @@ chat should be enabled; without it, chat returns a configuration error. The
 script stages this value in a permission-restricted temporary file and removes
 that file on exit. Helm still stores chart values in release data, so this
 workflow is only for a disposable local cluster.
-Before using an existing `k3d-MCP Gateway` cluster, the script checks its context
+Before using an existing `k3d-urumi` cluster, the script checks its context
 and release and requires an interactive typed confirmation; it refuses a
 non-interactive existing-release upgrade. This is not a substitute for
 reviewing a redacted plan. Do not target a shared cluster or the existing
@@ -67,11 +67,11 @@ revision-7 release without separately reviewing the proposed changes.
 ./scripts/dev.sh
 ```
 
-On Windows, add `127.0.0.1 store.mcp.local dashboard.mcp.local` to
+On Windows, add `127.0.0.1 store.urumi.local dashboard.urumi.local` to
 `C:\Windows\System32\drivers\etc\hosts` using an elevated editor.
-The local-only bootstrap admin key is set in infrastructure/helm/MCP Gateway/values-local.yaml under secrets.bootstrapAdminKey. It is a disposable demo credential and must never be reused in production.
+The local-only bootstrap admin key is set in infrastructure/helm/urumi/values-local.yaml under secrets.bootstrapAdminKey. It is a disposable demo credential and must never be reused in production.
 
-MCP client config (Cursor / Inspector): URL `http://dashboard.mcp.local/mcp`, header `Authorization: Bearer <Gateway API key>`. Do not use an LLM-provider key for Gateway sign-in or MCP authentication.
+MCP client config (Cursor / Inspector): URL `http://dashboard.urumi.local/mcp`, header `Authorization: Bearer <Urumi Gateway API key>`. Do not use an LLM-provider key for Gateway sign-in or MCP authentication.
 
 ## Production values
 Use values-prod.yaml and provide unique secrets through a secret manager or deployment-time secret injection. The production gateway refuses to start with a weak gateway secret, a weak bootstrap admin key, or SQLite. Do not commit real credentials or a populated production values file.
@@ -88,12 +88,12 @@ Gateway replicas.
 ## Chat model provider
 The chat layer uses an OpenAI-compatible chat-completions API. Configure `LLM_BASE_URL` (provider base URL, such as `https://openrouter.ai/api/v1`), `LLM_MODEL` (the provider's exact model identifier), and `LLM_API_KEY`. The selected provider and model must support function/tool calling. These settings have empty defaults, so chat stays unavailable until all three are configured.
 
-In Kubernetes, set `llm.baseUrl` and `llm.model` in Helm values and supply the key as `secrets.llmApiKey`; the chart puts it in the `gateway-secrets` Secret and injects it into the gateway from that Secret. Use a protected file with Helm `--set-file secrets.llmApiKey=...`; do not put the key in committed values, command-line `--set` arguments, logs, or pod arguments. Helm release data retains values. This chart currently creates its Secret from Helm values rather than referencing an externally managed Secret, so production deployments that require external secret management need that integration configured before use.
+In Kubernetes, set `llm.baseUrl` and `llm.model` in Helm values and supply the key as `secrets.llmApiKey`; the chart puts it in the `urumi-secrets` Secret and injects it into the gateway from that Secret. Use a protected file with Helm `--set-file secrets.llmApiKey=...`; do not put the key in committed values, command-line `--set` arguments, logs, or pod arguments. Helm release data retains values. This chart currently creates its Secret from Helm values rather than referencing an externally managed Secret, so production deployments that require external secret management need that integration configured before use.
 
 The WooCommerce MCP exposes `get_products`, `get_orders`, `get_customer`,
 `create_order`, and the existing product/order tools. `create_order` is
 restricted to an explicitly requested, unpaid pending test order and marks it
-with `_MCP Gateway_test_order`; it accepts no customer details and never marks an
+with `_urumi_test_order`; it accepts no customer details and never marks an
 order paid. A success response requires WooCommerce to confirm the pending,
 unpaid state and marker; inspect the store before retrying if confirmation
 fails. Gateway members need explicit per-tool grants; administrators keep
@@ -105,10 +105,10 @@ An admin can create a seven-day, one-time invitation with POST /api/invitations 
 ## Run gateway without Kubernetes (fast loop)
 ```bash
 cd services/gateway && pip install -r requirements.txt
-BOOTSTRAP_ADMIN_KEY="$MCP Gateway_LOCAL_ADMIN_KEY" SEED_SERVERS='[{"name":"weather","url":"http://localhost:8001/mcp"}]' uvicorn app.main:app --port 8000
+BOOTSTRAP_ADMIN_KEY="$URUMI_LOCAL_ADMIN_KEY" SEED_SERVERS='[{"name":"weather","url":"http://localhost:8001/mcp"}]' uvicorn app.main:app --port 8000
 ```
 
-Set `MCP Gateway_LOCAL_ADMIN_KEY` in the local shell to a disposable Gateway key
+Set `URUMI_LOCAL_ADMIN_KEY` in the local shell to a disposable Gateway key
 before running this example; do not place it in source control or use it in
 production.
 
@@ -120,10 +120,10 @@ production.
 - MCP and chat tool calls are routed and audited by the gateway rather than calling upstreams directly.
 
 See [docs/STATUS.md](docs/STATUS.md) for the current verified state, exact
-validation results, and deployment blockers. Dashboard sign-in uses a MCP Gateway
+validation results, and deployment blockers. Dashboard sign-in uses a Urumi
 Gateway API key, separate from `LLM_API_KEY`. The source-level ΓÇ£Invalid keyΓÇ¥
 fix is not deployed. Do not run `helm upgrade` from this dirty worktree: the
-last redacted plan proposed 23 resource changes, including `gateway-secrets` and
+last redacted plan proposed 23 resource changes, including `urumi-secrets` and
 NetworkPolicies. See [docs/assessment-gap-matrix.md](docs/assessment-gap-matrix.md)
 for remaining assignment acceptance evidence. Local chart validation does not
 establish live-store, MCP-client, or production readiness.
@@ -134,9 +134,9 @@ ordered final demo, including the unpaid WooCommerce test-order guard.
 
 ## GitHub README version
 
-# MCP Gateway AI FDE Internship ΓÇö Completed Assignment: MCP Gateway on Kubernetes
+# Urumi AI FDE Internship ΓÇö Completed Assignment: MCP Gateway on Kubernetes
 
-**Assignment status: implementation deliverables are assembled in this repository.** This is the completed-project handoff for the MCP Gateway AI FDE Internship Round 1 assignment: Kubernetes/Helm deployment, WordPress + WooCommerce, WooCommerce MCP integration, the multi-upstream MCP Gateway, dashboard, authentication/authorization, audit trail, optional model-backed tool-calling chat, automated tests, CI configuration, and operational documentation.
+**Assignment status: implementation deliverables are assembled in this repository.** This is the completed-project handoff for the Urumi AI FDE Internship Round 1 assignment: Kubernetes/Helm deployment, WordPress + WooCommerce, WooCommerce MCP integration, the multi-upstream MCP Gateway, dashboard, authentication/authorization, audit trail, optional model-backed tool-calling chat, automated tests, CI configuration, and operational documentation.
 
 The README explains how to clone, configure, deploy, use, and validate the project. Automated/local checks and live-cluster acceptance are reported separately so a reviewer can distinguish code and test evidence from actions that require a running environment. See [docs/STATUS.md](docs/STATUS.md) for the dated verification record and [docs/assessment-gap-matrix.md](docs/assessment-gap-matrix.md) for the requirement-to-evidence mapping.
 
@@ -144,7 +144,7 @@ The README explains how to clone, configure, deploy, use, and validate the proje
 
 The project addresses the core FDE assignment areas:
 
-- **Kubernetes/Helm:** one chart at `infrastructure/helm/MCP Gateway`, shared defaults, local and production value overlays, Deployments, Services, Ingress, PVCs, probes/resources, Secrets wiring, and NetworkPolicy templates.
+- **Kubernetes/Helm:** one chart at `infrastructure/helm/urumi`, shared defaults, local and production value overlays, Deployments, Services, Ingress, PVCs, probes/resources, Secrets wiring, and NetworkPolicy templates.
 - **Store:** WordPress + WooCommerce backed by MySQL and persistent storage.
 - **Gateway:** FastAPI service exposing one Streamable HTTP MCP endpoint (`/mcp`) and routing namespaced tool calls to upstream MCP servers.
 - **MCP integrations:** WooCommerce, Weather, and Currency upstream services.
@@ -157,7 +157,7 @@ The assignment implementation is organized around these deliverables:
 
 | FDE deliverable | Repository implementation |
 |---|---|
-| Root Helm chart with base, local and production values | `infrastructure/helm/MCP Gateway/Chart.yaml`, `values.yaml`, `values-local.yaml`, `values-prod.yaml` and `templates/` |
+| Root Helm chart with base, local and production values | `infrastructure/helm/urumi/Chart.yaml`, `values.yaml`, `values-local.yaml`, `values-prod.yaml` and `templates/` |
 | Kubernetes workloads and service discovery | Gateway, dashboard, Woo MCP, Weather MCP, Currency MCP, WordPress, MySQL and PostgreSQL resources with Services and probes |
 | Persistent store | MySQL data PVC, WordPress content PVC and PostgreSQL data PVC |
 | WordPress + WooCommerce | Automated setup Job and storefront configuration |
@@ -178,7 +178,7 @@ The assignment's essential infrastructure and application code is represented in
 ```text
 Browser / Dashboard Chat / Cursor / MCP Inspector
                     |
-                    | one Gateway URL + MCP Gateway user API key
+                    | one Gateway URL + Urumi user API key
                     v
         Dashboard proxy / Gateway API
                     |
@@ -217,7 +217,7 @@ The gateway is the control point: clients and the chat agent should not call ups
 | `services/weather-mcp/` | Weather MCP integration |
 | `services/currency-mcp/` | Currency MCP integration |
 | `dashboard/` | React + TypeScript UI, Vite build, same-origin API/proxy configuration |
-| `infrastructure/helm/MCP Gateway/` | Helm chart and local/production configuration |
+| `infrastructure/helm/urumi/` | Helm chart and local/production configuration |
 | `scripts/dev.sh` | Build/import local images and install/upgrade the local Helm release |
 | `scripts/test.sh` | Test helper script |
 | `scripts/seed.sh` | Development seed helper |
@@ -250,8 +250,8 @@ PowerShell examples below are intended for Windows. Run cluster-changing command
 Clone the repository and inspect the branch and working tree before editing:
 
 ```powershell
-git clone https://github.com/MananBhutada/mcp-gateway-gateway.git
-Set-Location .\mcp-gateway-gateway
+git clone https://github.com/MananBhutada/urumi-mcp-gateway.git
+Set-Location .\urumi-mcp-gateway
 git switch main
 git pull --ff-only origin main
 git status --short
@@ -274,7 +274,7 @@ If PowerShell blocks virtual-environment activation, use an approved execution-p
 
 ## 6. Run the local Kubernetes deployment
 
-> **Warning:** `scripts/dev.sh` creates the `MCP Gateway` k3d cluster if needed, builds and imports images, and runs `helm upgrade --install`. It changes cluster resources. Review the chart and current release before running it; do not use it against a shared/production cluster.
+> **Warning:** `scripts/dev.sh` creates the `urumi` k3d cluster if needed, builds and imports images, and runs `helm upgrade --install`. It changes cluster resources. Review the chart and current release before running it; do not use it against a shared/production cluster.
 
 From a Bash-compatible shell with Docker, k3d and Helm configured:
 
@@ -283,26 +283,26 @@ export ANTHROPIC_API_KEY=""   # optional legacy script variable; leave empty unl
 ./scripts/dev.sh
 ```
 
-The script builds the Gateway, Woo MCP, Weather MCP, Currency MCP and dashboard images, imports them into k3d, then installs/upgrades the `MCP Gateway` release with `values-local.yaml`.
+The script builds the Gateway, Woo MCP, Weather MCP, Currency MCP and dashboard images, imports them into k3d, then installs/upgrades the `urumi` release with `values-local.yaml`.
 
 For Windows, add this line to the hosts file as Administrator:
 
 ```text
-127.0.0.1 store.mcp.local dashboard.mcp.local
+127.0.0.1 store.urumi.local dashboard.urumi.local
 ```
 
 Hosts file: `C:\Windows\System32\drivers\etc\hosts`.
 
 After the cluster and Ingress are ready, open:
 
-- **Dashboard:** http://dashboard.mcp.local
-- **Storefront:** http://store.mcp.local
+- **Dashboard:** http://dashboard.urumi.local
+- **Storefront:** http://store.urumi.local
 
 If a host does not resolve, check the hosts file and the k3d load-balancer/Ingress before changing application configuration.
 
 ### Local credentials and secrets
 
-The local values file contains **disposable demo-only credentials** so the local assignment can be brought up easily. The configured bootstrap key is in `infrastructure/helm/MCP Gateway/values-local.yaml` under `secrets.bootstrapAdminKey`. Use only that local demo key for the local installation, and replace it with a fresh key if the environment is shared. Never reuse it in production or commit real credentials.
+The local values file contains **disposable demo-only credentials** so the local assignment can be brought up easily. The configured bootstrap key is in `infrastructure/helm/urumi/values-local.yaml` under `secrets.bootstrapAdminKey`. Use only that local demo key for the local installation, and replace it with a fresh key if the environment is shared. Never reuse it in production or commit real credentials.
 
 A bootstrap key is not a general-purpose reset mechanism. Once the admin user exists, changing the configured bootstrap value may not replace the already-created user's active API key. Preserve the database and use the documented authentication/recovery process rather than repeatedly changing values or redeploying blindly.
 
@@ -310,12 +310,12 @@ A bootstrap key is not a general-purpose reset mechanism. Once the admin user ex
 
 ### Dashboard sign-in
 
-1. Open http://dashboard.mcp.local.
-2. Sign in with a **Gateway API key** belonging to the configured admin/user.
+1. Open http://dashboard.urumi.local.
+2. Sign in with a **Urumi Gateway API key** belonging to the configured admin/user.
 3. Use the dashboard to inspect/manage the gateway features available to that role, including MCP server/tool state, users/keys/permissions/invitations and audit information as exposed by the current build.
 4. Use chat only after a compatible model provider has been configured.
 
-**Do not paste an OpenRouter/LLM provider key into the dashboard login field.** The provider key authenticates the gateway to the model provider; a Gateway API key authenticates a user to MCP Gateway. A `401` from `GET /api/me` means the gateway did not accept the supplied user key; it does not prove that the LLM provider key is invalid.
+**Do not paste an OpenRouter/LLM provider key into the dashboard login field.** The provider key authenticates the gateway to the model provider; a Urumi Gateway API key authenticates a user to Urumi. A `401` from `GET /api/me` means the gateway did not accept the supplied user key; it does not prove that the LLM provider key is invalid.
 
 The latest source/live distinction and the known dashboard-image deployment issue are recorded in [docs/STATUS.md](docs/STATUS.md).
 
@@ -323,8 +323,8 @@ The latest source/live distinction and the known dashboard-image deployment issu
 
 Configure the client with the gateway MCP endpoint:
 
-- **URL:** `http://dashboard.mcp.local/mcp`
-- **Header:** `Authorization: Bearer <GATEWAY_API_KEY>`
+- **URL:** `http://dashboard.urumi.local/mcp`
+- **Header:** `Authorization: Bearer <URUMI_GATEWAY_API_KEY>`
 
 Use a user key with only the permissions needed for the demonstration. The gateway prefixes discovered tools with the upstream server name (for example, `woocommerce__list_products`) to avoid name collisions. Check the current `tools/list` response from the running deployment rather than assuming that a local source change is already deployed.
 
@@ -340,7 +340,7 @@ Recommended protocol walkthrough:
 
 ### WooCommerce storefront
 
-1. Open http://store.mcp.local.
+1. Open http://store.urumi.local.
 2. Confirm the published test product is visible.
 3. Add it to the cart and proceed to checkout.
 4. Use test-only customer details and the configured test payment method.
@@ -359,7 +359,7 @@ The chat layer uses an OpenAI-compatible chat-completions API. It requires all o
 
 The selected model/provider must support tool/function calling for agentic tool use. An empty or invalid provider configuration means chat may remain unavailable even while the Gateway MCP endpoint works.
 
-For Helm, configure `llm.baseUrl` and `llm.model`, and inject the provider key through `secrets.llmApiKey` using a protected file or approved secret-delivery mechanism. The chart currently creates `gateway-secrets` from Helm values; Helm release data can retain supplied values. Do not commit provider keys, paste them into source files, print Kubernetes Secret values, or put secrets in command history. Production use requiring an external secret manager needs that integration configured and reviewed.
+For Helm, configure `llm.baseUrl` and `llm.model`, and inject the provider key through `secrets.llmApiKey` using a protected file or approved secret-delivery mechanism. The chart currently creates `urumi-secrets` from Helm values; Helm release data can retain supplied values. Do not commit provider keys, paste them into source files, print Kubernetes Secret values, or put secrets in command history. Production use requiring an external secret manager needs that integration configured and reviewed.
 
 ## 9. Team invitations and access control
 
@@ -397,10 +397,10 @@ Pop-Location
 ### Helm lint and render
 
 ```powershell
-helm lint infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-local.yaml
-helm lint infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-prod.yaml
-helm template MCP Gateway infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-local.yaml
-helm template MCP Gateway infrastructure/helm/MCP Gateway -f infrastructure/helm/MCP Gateway/values.yaml -f infrastructure/helm/MCP Gateway/values-prod.yaml
+helm lint infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-local.yaml
+helm lint infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-prod.yaml
+helm template urumi infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-local.yaml
+helm template urumi infrastructure/helm/urumi -f infrastructure/helm/urumi/values.yaml -f infrastructure/helm/urumi/values-prod.yaml
 ```
 
 ### Additional source checks
@@ -414,7 +414,7 @@ The verification record in [docs/STATUS.md](docs/STATUS.md) documents previously
 
 ## 11. Production-like deployment notes
 
-Use `infrastructure/helm/MCP Gateway/values-prod.yaml` only after replacing every example hostname, image reference and placeholder with environment-specific values. Before a production deployment:
+Use `infrastructure/helm/urumi/values-prod.yaml` only after replacing every example hostname, image reference and placeholder with environment-specific values. Before a production deployment:
 
 - use TLS and valid DNS names;
 - use unique, high-entropy secrets delivered securely;
@@ -435,8 +435,8 @@ The current chart creates a Kubernetes Secret from Helm values rather than autom
 
 | Symptom | Check |
 |---|---|
-| `dashboard.mcp.local` or `store.mcp.local` does not open | Hosts file, k3d load balancer, Ingress controller and Ingress host values |
-| Dashboard says ΓÇ£Invalid keyΓÇ¥ | Use a Gateway user key, not the LLM/OpenRouter provider key; verify the running dashboard image matches the intended source |
+| `dashboard.urumi.local` or `store.urumi.local` does not open | Hosts file, k3d load balancer, Ingress controller and Ingress host values |
+| Dashboard says ΓÇ£Invalid keyΓÇ¥ | Use a Urumi Gateway user key, not the LLM/OpenRouter provider key; verify the running dashboard image matches the intended source |
 | Dashboard loads but chat fails | Provider base URL, exact model ID, provider key Secret reference, provider availability and tool-calling support |
 | A tool is missing | Query `tools/list` on the deployed gateway; check upstream health/enablement, role and tool permissions, and whether the intended image is deployed |
 | WooCommerce REST requests fail on local HTTP | Confirm the local-only configuration and OAuth signing behavior; do not disable authentication or expose Woo credentials |
@@ -472,7 +472,7 @@ Follow [docs/live-acceptance-tests.md](docs/live-acceptance-tests.md), [docs/imp
 
 ## 15. Useful links
 
-- [Repository](https://github.com/MananBhutada/mcp-gateway-gateway)
+- [Repository](https://github.com/MananBhutada/urumi-mcp-gateway)
 - [Architecture](docs/architecture.md)
 - [MCP flow](docs/mcp-flow.md)
 - [Current status and verification record](docs/STATUS.md)

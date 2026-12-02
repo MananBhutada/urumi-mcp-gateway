@@ -18,7 +18,7 @@ deployment acceptance.
 | Chat calls tools only through gateway | services/gateway/app/api/chat.py | Code exists; live model integration untested | Prove chat cannot call upstream directly; prompt requires tools from Woo plus Weather or Currency |
 | Team invitations | POST /api/invitations, POST /api/invitations/accept, dashboard Team tab | API and basic create/accept UI implemented in this branch; email delivery absent | Browser-test invite creation, fragment link, expired/reused token rejection and first-login API key flow |
 | Failure isolation | Health refresh and routing | Local Weather-MCP stop test previously recorded | Kill one pod in Kubernetes; its tools become unavailable while the other two continue answering |
-| Helm local and production values | infrastructure/helm/MCP Gateway | Local lint/render passed for both profiles; rendered YAML parsed and client-side manifest validation passed | Reconcile deployed Helm revision 7 with the current chart and review a redacted resource plan before any upgrade |
+| Helm local and production values | infrastructure/helm/urumi | Local lint/render passed for both profiles; rendered YAML parsed and client-side manifest validation passed | Reconcile deployed Helm revision 7 with the current chart and review a redacted resource plan before any upgrade |
 | Secrets and runtime hardening | chart secrets, gateway config and NetworkPolicies | Partially hardened in this branch | Confirm no live credentials are committed, weak production config fails startup, and upstream/DB have no public ingress |
 | External MCP client demo and video | docs/demo-script.md | Not yet proven | Record one endpoint/key, multi-upstream call, key revocation, server disable and one-upstream outage |
 

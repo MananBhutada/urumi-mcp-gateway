@@ -1,4 +1,4 @@
-# MCP Gateway — architecture
+# Urumi MCP Gateway — architecture
 
 ## System boundary
 
@@ -13,8 +13,8 @@ USERS / CLIENTS
   Claude / Cursor / MCP client ├── Gateway URL + per-user API key
                                │
 EXTERNAL ACCESS                │
-  dashboard.mcp.local ──┐    │
-  store.mcp.local ──────┼─ Ingress Controller
+  dashboard.urumi.local ──┐    │
+  store.urumi.local ──────┼─ Ingress Controller
                           │    │
 KUBERNETES CLUSTER        │    ▼
   ┌───────────────────────┴─────────────────────────────────────┐
